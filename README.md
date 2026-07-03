@@ -1,171 +1,454 @@
-# Intern Assignment — Netflix Catalog Q&A System
+# Netflix Catalogue Q&A System
 
-Welcome. This is a take-home assignment to help us understand how you think about
-data, backend, and AI/LLM problems. We're not looking for a perfect product —
-we're looking for the **reasoning behind your choices**.
+This project is a backend system for searching and asking questions about a Netflix catalogue dataset.
 
-**Time expectation:** ~5–7 hours. Stop at 8 hours regardless of where you are.
-We'd rather see a smaller scope done thoughtfully than a large scope half-done.
+It has four main parts:
 
-**You can use AI tools** (ChatGPT, Cursor, Copilot, Claude, etc.). We expect you
-to. But you must understand every line you submit and be able to explain it.
-There is a live walkthrough after submission where we will ask you to defend
-specific lines, modify code on the spot, and debug something you didn't write.
-If you can't, the assignment counts for very little.
+1. **Data ingestion** — cleans the raw Netflix CSV and stores it in SQLite.
+2. **Structured API** — provides FastAPI endpoints for title search, title lookup, and catalogue stats.
+3. **RAG Q&A** — retrieves relevant catalogue titles from ChromaDB and uses Groq to answer questions with source `show_id`s.
+4. **AI Intelligence Layer** — converts a raw user query into a Chroma-searchable plan before vector retrieval.
 
----
+The source dataset is:
 
-## What you're building
-
-A small system that lets a user query the Netflix catalogue in two ways:
-1. **Structured search** — filter shows by country, year, type, rating.
-2. **Natural-language Q&A** — ask questions like *"Suggest me a comedy movie from
-   India with a strong female lead"* and get an answer grounded in the catalogue.
-
-You will also write up your reasoning. The write-up matters as much as the code.
-
----
-
-## Provided data
-
-`data/netflix_titles.csv` — ~6,200 rows of Netflix titles as of 2019. Real,
-public, and **deliberately not cleaned for you**. Treat it as you'd treat any
-data you receive in the real world.
-
-Columns: `show_id, type, title, director, cast, country, date_added,
-release_year, rating, duration, listed_in, description`
-
-You will discover problems with this data as you work. Document what you find.
-
----
-
-## The four parts
-
-### Part 1 — Data ingestion (scripting + data)
-
-Write a Python script `ingest.py` that:
-- Loads `data/netflix_titles.csv`
-- Cleans/normalises the data (your judgement call — explain in NOTES.md)
-- Writes the cleaned data into a SQLite database `data/netflix.db`
-- Prints a clear summary report when it finishes (rows loaded, rows dropped/fixed,
-  any anomalies you found)
-
-You should be able to run `python ingest.py` from a fresh checkout and have it
-work end-to-end.
-
-### Part 2 — Backend API (backend)
-
-Build a small HTTP API using **FastAPI** (preferred) or Flask, with these
-endpoints:
-
-- `GET /titles` — list titles, with query params for filtering by `country`,
-  `release_year`, `type` (Movie / TV Show), and `rating`. Support pagination.
-- `GET /titles/{show_id}` — fetch a single title by id.
-- `GET /stats` — return small summary stats (total titles, count by type,
-  count by country — top 10).
-
-Run it locally with one command. Document that command in your README.
-
-### Part 3 — RAG-based Q&A (AI / LLM)
-
-Add an endpoint:
-- `POST /ask` — body: `{ "question": "..." }`. Returns an answer grounded in
-  the catalogue, plus the `show_id`s of the titles your answer was based on.
-
-Build a basic RAG pipeline:
-1. Embed the catalogue (you decide what text to embed — that's a real design
-   choice, document it).
-2. On a question, retrieve the most relevant titles.
-3. Pass them to an LLM with a prompt and return the answer + sources.
-
-You can use **any** LLM — OpenAI, Groq (free tier), Gemini (free tier), Ollama
-locally, anything. You can use any embedding model (sentence-transformers
-locally is free and fine). You can use any vector store (FAISS, Chroma, or even
-just numpy + cosine similarity — for 6k rows you don't need a real vector DB).
-
-The answer must cite which titles it used. Hallucinated answers without sources
-will be penalised heavily.
-
-### Part 4 — NOTES.md (the most important file)
-
-A single markdown file in the project root, **maximum 2 pages**, answering:
-
-1. **What problems did you find in the CSV?** What did you fix, what did you
-   leave, and why?
-2. **Schema decisions.** How did you store multi-value fields like `country`,
-   `cast`, `listed_in`? Why?
-3. **RAG choices.** What text did you embed for each title? What chunk size /
-   model did you pick? Why?
-4. **What would break at 100,000 titles instead of 6,000?** Be concrete.
-5. **AI usage — be honest.** What did you ask AI tools to write? Where did you
-   override or rewrite their output, and why? Where did you accept their output
-   without fully understanding it?
-6. **What would you do with another 4 hours?**
-
-We read this **first**, before looking at your code. Don't bullshit it. Honest
-"I don't know why I picked this" beats a confident-sounding lie. We will ask
-follow-up questions on every answer in the live round.
-
----
-
-## Coding standards (read STANDARDS.md before you start)
-
-You must follow `STANDARDS.md` — it lists the conventions we use so we can
-read your code quickly. It's short. Skipping it makes your submission look
-like vibe-coded output we can't review.
-
----
-
-## What to submit
-
-A single zip file (or a public git repo link) containing:
-
-```
-your_submission/
-├── README.md           # how to install + run, in your own words
-├── NOTES.md            # the write-up (Part 4)
-├── STANDARDS.md        # (optional — copy ours, or write your own and tell us why)
-├── requirements.txt    # or pyproject.toml
-├── .gitignore
-├── ingest.py
-├── api/                # your FastAPI / Flask app
-│   └── ...
-├── rag/                # your RAG code
-│   └── ...
-├── tests/              # at least a few real tests, see STANDARDS.md
-│   └── ...
-└── data/
-    └── netflix_titles.csv   # leave the original here for reproducibility
+```text
+data/netflix_titles.csv
 ```
 
-If you use git: **do not squash your commits**. We want to see the messy
-history — failed attempts, reverts, "trying X" commits. That's the most
-honest signal of how you actually worked. A repo with two commits ("initial",
-"final") tells us you only committed the AI's output.
+Generated files such as `data/netflix.db`, `data/chroma_db/`, `.env`, and `.venv/` are not committed because they can be rebuilt locally.
 
 ---
 
-## What happens next
+## Tech Stack
 
-1. You submit the assignment.
-2. We read NOTES.md and skim the code.
-3. **60–90 minute live walkthrough**, screen-share. We will:
-   - Ask you to walk through one part of your code we pick at random
-   - Ask "why" on specific lines
-   - Ask you to add a small feature live, in 15 minutes (no new prompting to
-     ChatGPT during this — you can google syntax, that's it)
-   - Hand you a 30-line Python script we wrote that's broken, and ask you to
-     debug it in 10 minutes
-
-The live round is where the assignment is actually graded. The code you
-submit is the artifact we will discuss; the discussion is what we evaluate.
+- Python 3.10+
+- SQLite
+- FastAPI
+- ChromaDB
+- Hugging Face Inference API
+- Groq
+- pytest
+- ruff
+- Optional demo UI: Streamlit
 
 ---
 
-## Questions before you start
+## High-Level Architecture
 
-If anything is unclear, ask. We'd rather answer a question than receive a
-submission built on a wrong assumption. Asking good clarifying questions is
-itself a positive signal.
+```text
+Netflix CSV
+   ↓
+Ingestion pipeline
+   ↓
+Clean SQLite database
+   ↓
+RAG document builder
+   ↓
+Hugging Face embedding API
+   ↓
+ChromaDB vector index
+   ↓
+/ask API endpoint
+   ↓
+AI Intelligence Layer
+   ↓
+Filtered Chroma vector search
+   ↓
+Groq final answer
+```
 
-Good luck.
+---
+
+## AI Intelligence Layer
+
+The `/ask` endpoint does not send the raw user question directly to ChromaDB.
+
+Instead, the system first sends the question to an LLM-based query planner. The planner returns a direct Chroma search plan containing:
+
+1. `semantic_query` — a rewritten query used for vector search.
+2. `where` — a ChromaDB metadata filter used for exact constraints.
+
+Example user query:
+
+```text
+I want light heart movie of India after 2018
+```
+
+Planner output:
+
+```json
+{
+  "semantic_query": "lighthearted feel-good entertaining comedy drama",
+  "where": {
+    "$and": [
+      {"countries": {"$contains": "India"}},
+      {"type": "Movie"},
+      {"release_year": {"$gt": 2018}}
+    ]
+  }
+}
+```
+
+This improves retrieval because:
+
+```text
+Metadata filters decide eligibility.
+Semantic search decides relevance.
+```
+
+For example, if the user asks for Indian movies, ChromaDB only searches inside Indian titles instead of searching the entire vector database.
+
+---
+
+## Hugging Face Embeddings
+
+Originally, the project used local SentenceTransformer embeddings. That worked locally, but it added heavy deployment dependencies such as PyTorch.
+
+The current version uses Hugging Face Inference API for embeddings.
+
+Old approach:
+
+```text
+Text → local SentenceTransformer → embedding
+```
+
+New approach:
+
+```text
+Text → Hugging Face Inference API → embedding
+```
+
+The embedding model is still:
+
+```text
+sentence-transformers/all-MiniLM-L6-v2
+```
+
+but the model is not loaded locally anymore.
+
+Benefits:
+
+- No local PyTorch model loading
+- Smaller dependency size
+- Easier Render deployment
+- Same embedding model family
+- Normalized embeddings preserved
+
+---
+
+## Setup
+
+Clone the repository:
+
+```bash
+git clone <your-repo-url>
+cd intern-assignment
+```
+
+Create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install backend dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Add your API keys in `.env`:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=llama-3.3-70b-versatile
+HF_API_TOKEN=your_hf_api_token_here
+```
+
+> [!IMPORTANT]
+> You need a Hugging Face token with read access. The project uses Hugging Face Inference API for embeddings instead of loading SentenceTransformer locally.
+
+> [!WARNING]
+> If you change the embedding model or metadata structure, rebuild the Chroma index with `python -m rag.index`.
+
+Do not commit `.env`.
+
+---
+
+## How to Run
+
+### 1. Run ingestion
+
+```bash
+python ingest.py
+```
+
+This reads the raw CSV and creates:
+
+```text
+data/netflix.db
+```
+
+The script prints a summary report with rows read, rows loaded, rows dropped, missing values handled, and cleaning fixes applied.
+
+---
+
+### 2. Build the RAG index
+
+```bash
+python -m rag.index
+```
+
+This creates the local Chroma vector index:
+
+```text
+data/chroma_db/
+```
+
+The index stores one embedded document per Netflix title.
+
+Each Chroma record stores:
+
+- document id / `show_id`
+- embedded document text
+- metadata such as title, type, rating, release year, countries, and genres
+- embedding vector generated by Hugging Face
+
+---
+
+### 3. Start the API
+
+```bash
+uvicorn api.main:app --reload
+```
+
+The API runs at:
+
+```text
+http://127.0.0.1:8000
+```
+
+Interactive docs are available at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+---
+
+## API Endpoints
+
+### Health check
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+### List titles
+
+```bash
+curl "http://127.0.0.1:8000/titles?country=India&type=Movie&page=1&page_size=5"
+```
+
+Supported filters:
+
+- `country`
+- `release_year`
+- `type`
+- `rating`
+- `page`
+- `page_size`
+
+### Get one title by ID
+
+```bash
+curl http://127.0.0.1:8000/titles/81075235
+```
+
+### Stats
+
+```bash
+curl http://127.0.0.1:8000/stats
+```
+
+Returns total titles, count by type, and top 10 countries.
+
+### Ask a question
+
+```bash
+curl -X POST http://127.0.0.1:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"I want light heart movie of India after 2018"}'
+```
+
+Example response:
+
+```json
+{
+  "answer": "A good match is 15-Aug, 90 ML, Kaake Da Viyah or House Arrest. They are all Indian movies released after 2018 and listed under Comedies, so they fit your request for a light heart movie.",
+  "sources": [
+    {"show_id": "81033429", "title": "15-Aug"},
+    {"show_id": "81147278", "title": "90 ML"},
+    {"show_id": "81155859", "title": "Kaake Da Viyah"},
+    {"show_id": "81076114", "title": "House Arrest"}
+  ]
+}
+```
+
+---
+
+## `/ask` Flow
+
+```text
+User question
+   ↓
+AI Intelligence Layer
+   ↓
+LLM creates:
+- semantic_query
+- Chroma where filter
+   ↓
+Hugging Face embeds semantic_query
+   ↓
+ChromaDB filtered vector search
+   ↓
+Retrieved catalogue titles
+   ↓
+Groq final answer
+   ↓
+Answer + source show_ids
+```
+
+Example:
+
+```text
+User:
+Suggest Bollywood comedy movies after 2018
+
+AI planner:
+semantic_query = "funny lighthearted entertaining comedy movies"
+where = countries contains India, genres contains Comedies, type Movie, release_year > 2018
+```
+
+---
+
+## Optional Streamlit Demo
+
+The Streamlit demo is only a thin UI over the FastAPI backend. It does not replace the API.
+
+Install demo dependency:
+
+```bash
+pip install -r requirements-demo.txt
+```
+
+Start the backend first:
+
+```bash
+python ingest.py
+python -m rag.index
+uvicorn api.main:app --reload
+```
+
+Then run:
+
+```bash
+streamlit run demo/streamlit_app.py
+```
+
+The Streamlit sidebar lets you set the API base URL. For local use, keep:
+
+```text
+http://127.0.0.1:8000
+```
+
+For deployed use, paste the Render backend URL.
+
+---
+
+## Render Deployment
+
+For Render backend deployment, use this build command:
+
+```bash
+pip install -r requirements.txt && python ingest.py && python -m rag.index
+```
+
+Use this start command:
+
+```bash
+python -m uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-10000}
+```
+
+Set these environment variables on Render:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=llama-3.3-70b-versatile
+HF_API_TOKEN=your_hf_api_token_here
+PYTHON_VERSION=3.11.11
+```
+
+`HF_API_TOKEN` is required during build because `python -m rag.index` generates embeddings using Hugging Face.
+
+The first `/ask` request after a restart can be slower because the retriever and API clients are loaded lazily.
+
+---
+
+## How to Test
+
+Run the tests:
+
+```bash
+python -m pytest -q
+```
+
+Run linting:
+
+```bash
+ruff check .
+```
+
+To fix import sorting or formatting issues:
+
+```bash
+ruff check --select I --fix .
+ruff format .
+```
+
+The test suite covers ingestion row dropping, metadata parsing, duplicate-content handling, filtered title listing, missing title errors, embedding utilities, and `/ask` source output.
+
+---
+
+## Generated Files
+
+These files are generated locally and should not be committed:
+
+```text
+.env
+.venv/
+data/netflix.db
+data/chroma_db/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+```
+
+---
+
+## Known Limitations
+
+- The dataset is a static Netflix snapshot and should not be treated as current Netflix availability.
+- Missing human-facing metadata is stored as `"Unknown"`.
+- The Chroma index must be rebuilt with `python -m rag.index` after changing the database, metadata structure, or embedding model.
+- The `/ask` endpoint depends on valid Groq and Hugging Face credentials.
+- The AI planner can only filter fields that exist in Chroma metadata.
+
+
